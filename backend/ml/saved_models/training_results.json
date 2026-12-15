@@ -1,0 +1,691 @@
+{
+  "best_model_name": "RoadVision-Ensemble (Top-3 Fusion)",
+  "best_model_arch": "roadvision_ensemble",
+  "ensemble_members": [
+    {
+      "arch": "densenet121_bra",
+      "checkpoint": "best_densenet121_bra.pth",
+      "weight": 0.5
+    },
+    {
+      "arch": "roadclip_dape_baseline",
+      "checkpoint": "best_roadclip_dape_baseline.pth",
+      "weight": 0.3
+    },
+    {
+      "arch": "multiscale_dysnake",
+      "checkpoint": "best_multiscale_dysnake.pth",
+      "weight": 0.2
+    }
+  ],
+  "checkpoint_file": "best_densenet121_bra.pth",
+  "image_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "tuning_summary": {
+    "best_config": {
+      "lr": 0.0003,
+      "dropout": 0.3,
+      "lambda_proto": 0.1
+    },
+    "trials": [
+      {
+        "lr": 0.00025,
+        "dropout": 0.25,
+        "lambda_proto": 0.15,
+        "val_accuracy": 0.8009,
+        "val_f1": 0.7748
+      },
+      {
+        "lr": 0.00015,
+        "dropout": 0.35,
+        "lambda_proto": 0.25,
+        "val_accuracy": 0.7921,
+        "val_f1": 0.7616
+      },
+      {
+        "lr": 0.0003,
+        "dropout": 0.3,
+        "lambda_proto": 0.1,
+        "val_accuracy": 0.814,
+        "val_f1": 0.7851
+      }
+    ]
+  },
+  "cv_summary": {
+    "folds": [
+      {
+        "fold": 1,
+        "val_accuracy": 0.8296,
+        "val_f1_macro": 0.8119
+      },
+      {
+        "fold": 2,
+        "val_accuracy": 0.8294,
+        "val_f1_macro": 0.8154
+      },
+      {
+        "fold": 3,
+        "val_accuracy": 0.8808,
+        "val_f1_macro": 0.8574
+      }
+    ],
+    "mean_accuracy": 0.8466,
+    "std_accuracy": 0.0242,
+    "mean_f1_macro": 0.8282
+  },
+  "comparison_table": [
+    {
+      "model_name": "roadclip_dape_baseline",
+      "display_name": "RoadCLIP-DaPE (Base Paper Baseline)",
+      "role": "Base Paper Baseline",
+      "params_m": 86.04,
+      "val_accuracy": 0.8928,
+      "train_accuracy": 0.9944,
+      "accuracy": 0.9002,
+      "precision_macro": 0.8606,
+      "recall_macro": 0.8646,
+      "f1_macro": 0.8626,
+      "precision_weighted": 0.9005,
+      "recall_weighted": 0.9002,
+      "f1_weighted": 0.9003,
+      "roc_auc_ovr": 0.9738,
+      "is_best": false
+    },
+    {
+      "model_name": "resnet50_cbam",
+      "display_name": "ResNet50 + CBAM",
+      "role": "Attention CNN",
+      "params_m": 25.08,
+      "val_accuracy": 0.8665,
+      "train_accuracy": 0.9604,
+      "accuracy": 0.8575,
+      "precision_macro": 0.8072,
+      "recall_macro": 0.852,
+      "f1_macro": 0.8209,
+      "precision_weighted": 0.8747,
+      "recall_weighted": 0.8575,
+      "f1_weighted": 0.8631,
+      "roc_auc_ovr": 0.962,
+      "is_best": false
+    },
+    {
+      "model_name": "densenet121_bra",
+      "display_name": "DenseNet121 + Spatial Attention",
+      "role": "Dense Feature Reuse",
+      "params_m": 7.48,
+      "val_accuracy": 0.884,
+      "train_accuracy": 0.9743,
+      "accuracy": 0.905,
+      "precision_macro": 0.8541,
+      "recall_macro": 0.9028,
+      "f1_macro": 0.8706,
+      "precision_weighted": 0.919,
+      "recall_weighted": 0.905,
+      "f1_weighted": 0.9094,
+      "roc_auc_ovr": 0.9711,
+      "is_best": false
+    },
+    {
+      "model_name": "multiscale_dysnake",
+      "display_name": "BiFPN + DySnake-Strip Net",
+      "role": "Crack-Topology Multi-Scale",
+      "params_m": 26.58,
+      "val_accuracy": 0.8731,
+      "train_accuracy": 0.9838,
+      "accuracy": 0.8931,
+      "precision_macro": 0.8473,
+      "recall_macro": 0.8901,
+      "f1_macro": 0.8614,
+      "precision_weighted": 0.905,
+      "recall_weighted": 0.8931,
+      "f1_weighted": 0.8966,
+      "roc_auc_ovr": 0.9736,
+      "is_best": false
+    },
+    {
+      "model_name": "roadvision_plus",
+      "display_name": "RoadVisionPlus (DaPE+BiFPN+DySnake+CBAM)",
+      "role": "Proposed Champion",
+      "params_m": 26.64,
+      "val_accuracy": 0.8972,
+      "train_accuracy": 0.9883,
+      "accuracy": 0.8931,
+      "precision_macro": 0.8365,
+      "recall_macro": 0.8746,
+      "f1_macro": 0.8504,
+      "precision_weighted": 0.9032,
+      "recall_weighted": 0.8931,
+      "f1_weighted": 0.896,
+      "roc_auc_ovr": 0.9719,
+      "is_best": false
+    },
+    {
+      "model_name": "roadvision_ensemble",
+      "display_name": "RoadVision-Ensemble (Top-3 Fusion)",
+      "role": "Calibrated Ensemble",
+      "params_m": 120.1,
+      "val_accuracy": 0.8972,
+      "train_accuracy": 0.9944,
+      "accuracy": 0.9169,
+      "precision_macro": 0.8652,
+      "recall_macro": 0.9143,
+      "f1_macro": 0.8822,
+      "precision_weighted": 0.9289,
+      "recall_weighted": 0.9169,
+      "f1_weighted": 0.9202,
+      "roc_auc_ovr": 0.9819,
+      "is_best": true
+    }
+  ],
+  "histories": {
+    "roadclip_dape_baseline": {
+      "display_name": "RoadCLIP-DaPE (Base Paper Baseline)",
+      "history": {
+        "train_loss": [
+          0.7166,
+          0.5282,
+          0.4282,
+          0.4032,
+          0.3099,
+          0.2984,
+          0.2578,
+          0.2417
+        ],
+        "val_loss": [
+          0.4073,
+          0.5573,
+          0.4696,
+          0.4148,
+          0.4948,
+          0.4062,
+          0.3441,
+          0.3374
+        ],
+        "train_acc": [
+          0.7506,
+          0.8616,
+          0.9046,
+          0.9096,
+          0.9559,
+          0.9654,
+          0.9844,
+          0.9916
+        ],
+        "val_acc": [
+          0.849,
+          0.8009,
+          0.8337,
+          0.8556,
+          0.8403,
+          0.86,
+          0.8928,
+          0.8884
+        ],
+        "val_f1": [
+          0.8246,
+          0.7765,
+          0.8209,
+          0.8336,
+          0.8041,
+          0.8336,
+          0.8602,
+          0.8584
+        ]
+      },
+      "train_eval_metrics": {
+        "accuracy": 0.9944196428571429,
+        "precision_macro": 0.9919599851972748,
+        "recall_macro": 0.9962630792227205,
+        "f1_macro": 0.9940665027685057,
+        "precision_weighted": 0.9944850098049416,
+        "recall_weighted": 0.9944196428571429,
+        "f1_weighted": 0.994415093483614,
+        "roc_auc_ovr": 0.9999005863217122
+      },
+      "val_metrics": {
+        "accuracy": 0.8927789934354485,
+        "precision_macro": 0.8470292008753546,
+        "recall_macro": 0.8903118068158903,
+        "f1_macro": 0.8601889431318548,
+        "precision_weighted": 0.9061045306795181,
+        "recall_weighted": 0.8927789934354485,
+        "f1_weighted": 0.8967156052641783,
+        "roc_auc_ovr": 0.9757467831135276
+      },
+      "test_metrics": {
+        "accuracy": 0.9002375296912114,
+        "precision_macro": 0.8605893387003851,
+        "recall_macro": 0.8646452128448225,
+        "f1_macro": 0.8625566078370559,
+        "precision_weighted": 0.9005049161085793,
+        "recall_weighted": 0.9002375296912114,
+        "f1_weighted": 0.9003254557609032,
+        "roc_auc_ovr": 0.9737980276372302
+      }
+    },
+    "resnet50_cbam": {
+      "display_name": "ResNet50 + CBAM",
+      "history": {
+        "train_loss": [
+          0.935,
+          0.6325,
+          0.555,
+          0.505,
+          0.4735,
+          0.3981,
+          0.3828,
+          0.3592,
+          0.3468,
+          0.3333
+        ],
+        "val_loss": [
+          0.6824,
+          0.6139,
+          0.6914,
+          0.5241,
+          0.5401,
+          0.4817,
+          0.4983,
+          0.4668,
+          0.4415,
+          0.4416
+        ],
+        "train_acc": [
+          0.6373,
+          0.8008,
+          0.8354,
+          0.8677,
+          0.8917,
+          0.9336,
+          0.9336,
+          0.9408,
+          0.9509,
+          0.9604
+        ],
+        "val_acc": [
+          0.733,
+          0.7593,
+          0.7549,
+          0.8184,
+          0.8337,
+          0.86,
+          0.8446,
+          0.8425,
+          0.8665,
+          0.8665
+        ],
+        "val_f1": [
+          0.6993,
+          0.7309,
+          0.7267,
+          0.7817,
+          0.7987,
+          0.8254,
+          0.8023,
+          0.8142,
+          0.831,
+          0.8301
+        ]
+      },
+      "train_eval_metrics": {
+        "accuracy": 0.9603794642857143,
+        "precision_macro": 0.9376500781651895,
+        "recall_macro": 0.9712285928823972,
+        "f1_macro": 0.9522655770958989,
+        "precision_weighted": 0.9629547781586408,
+        "recall_weighted": 0.9603794642857143,
+        "f1_weighted": 0.9607085466888924,
+        "roc_auc_ovr": 0.9978510353754158
+      },
+      "val_metrics": {
+        "accuracy": 0.8665207877461707,
+        "precision_macro": 0.8178829188721328,
+        "recall_macro": 0.872994807420851,
+        "f1_macro": 0.831012914502924,
+        "precision_weighted": 0.889456318019252,
+        "recall_weighted": 0.8665207877461707,
+        "f1_weighted": 0.8729653791818828,
+        "roc_auc_ovr": 0.9691634994456342
+      },
+      "test_metrics": {
+        "accuracy": 0.8574821852731591,
+        "precision_macro": 0.807246710003702,
+        "recall_macro": 0.8520385524173791,
+        "f1_macro": 0.8209404561862086,
+        "precision_weighted": 0.8747414963314079,
+        "recall_weighted": 0.8574821852731591,
+        "f1_weighted": 0.8631267831727037,
+        "roc_auc_ovr": 0.9620157430811067
+      }
+    },
+    "densenet121_bra": {
+      "display_name": "DenseNet121 + Spatial Attention",
+      "history": {
+        "train_loss": [
+          1.0339,
+          0.6255,
+          0.5515,
+          0.4623,
+          0.4448,
+          0.4087,
+          0.3731,
+          0.3673,
+          0.341,
+          0.3219
+        ],
+        "val_loss": [
+          0.724,
+          0.5175,
+          0.4559,
+          0.553,
+          0.574,
+          0.458,
+          0.4687,
+          0.4086,
+          0.3872,
+          0.4115
+        ],
+        "train_acc": [
+          0.5603,
+          0.8047,
+          0.8371,
+          0.8811,
+          0.8951,
+          0.9085,
+          0.9431,
+          0.9314,
+          0.9475,
+          0.9632
+        ],
+        "val_acc": [
+          0.7462,
+          0.8228,
+          0.8468,
+          0.8074,
+          0.779,
+          0.8446,
+          0.8578,
+          0.8796,
+          0.884,
+          0.8775
+        ],
+        "val_f1": [
+          0.7096,
+          0.7907,
+          0.8167,
+          0.7694,
+          0.7424,
+          0.8103,
+          0.8173,
+          0.8368,
+          0.8449,
+          0.8387
+        ]
+      },
+      "train_eval_metrics": {
+        "accuracy": 0.9743303571428571,
+        "precision_macro": 0.9557436666715475,
+        "recall_macro": 0.9818978830199769,
+        "f1_macro": 0.9675442004139734,
+        "precision_weighted": 0.9758629173922916,
+        "recall_weighted": 0.9743303571428571,
+        "f1_weighted": 0.9746222064323639,
+        "roc_auc_ovr": 0.9993074514468951
+      },
+      "val_metrics": {
+        "accuracy": 0.8840262582056893,
+        "precision_macro": 0.8294946837328023,
+        "recall_macro": 0.8845394736842105,
+        "f1_macro": 0.844946822771907,
+        "precision_weighted": 0.9036763263571036,
+        "recall_weighted": 0.8840262582056893,
+        "f1_weighted": 0.8897055350277508,
+        "roc_auc_ovr": 0.9655277537763802
+      },
+      "test_metrics": {
+        "accuracy": 0.9049881235154394,
+        "precision_macro": 0.8541251252513342,
+        "recall_macro": 0.9027573049339539,
+        "f1_macro": 0.8705635377128813,
+        "precision_weighted": 0.9190265131739546,
+        "recall_weighted": 0.9049881235154394,
+        "f1_weighted": 0.9093589599911477,
+        "roc_auc_ovr": 0.9711492242059421
+      }
+    },
+    "multiscale_dysnake": {
+      "display_name": "BiFPN + DySnake-Strip Net",
+      "history": {
+        "train_loss": [
+          1.0433,
+          0.636,
+          0.5604,
+          0.477,
+          0.4487,
+          0.3926,
+          0.3838,
+          0.326,
+          0.3328,
+          0.3102,
+          0.3143,
+          0.3116
+        ],
+        "val_loss": [
+          0.6467,
+          0.5644,
+          0.6029,
+          0.6848,
+          0.6119,
+          0.4761,
+          0.4568,
+          0.4352,
+          0.4138,
+          0.3698,
+          0.3981,
+          0.3879
+        ],
+        "train_acc": [
+          0.5686,
+          0.7919,
+          0.8387,
+          0.8878,
+          0.8996,
+          0.9185,
+          0.9336,
+          0.9581,
+          0.9515,
+          0.9615,
+          0.9609,
+          0.9604
+        ],
+        "val_acc": [
+          0.7374,
+          0.7702,
+          0.8031,
+          0.8118,
+          0.8053,
+          0.8534,
+          0.8512,
+          0.86,
+          0.8665,
+          0.8687,
+          0.8709,
+          0.8731
+        ],
+        "val_f1": [
+          0.7151,
+          0.7449,
+          0.7815,
+          0.7764,
+          0.7701,
+          0.8123,
+          0.816,
+          0.8291,
+          0.827,
+          0.8311,
+          0.8306,
+          0.8327
+        ]
+      },
+      "train_eval_metrics": {
+        "accuracy": 0.9838169642857143,
+        "precision_macro": 0.9681558849880939,
+        "recall_macro": 0.9874740493856116,
+        "f1_macro": 0.9769551385250634,
+        "precision_weighted": 0.9849113672891726,
+        "recall_weighted": 0.9838169642857143,
+        "f1_weighted": 0.9840014189617674,
+        "roc_auc_ovr": 0.9988168115618024
+      },
+      "val_metrics": {
+        "accuracy": 0.8730853391684902,
+        "precision_macro": 0.8219358561919587,
+        "recall_macro": 0.8629915305505143,
+        "f1_macro": 0.8326705646800405,
+        "precision_weighted": 0.8900224226385223,
+        "recall_weighted": 0.8730853391684902,
+        "f1_weighted": 0.8776945940306805,
+        "roc_auc_ovr": 0.9709850217518624
+      },
+      "test_metrics": {
+        "accuracy": 0.8931116389548693,
+        "precision_macro": 0.8472786155642406,
+        "recall_macro": 0.8900794042783461,
+        "f1_macro": 0.8613880800113649,
+        "precision_weighted": 0.9049636014163178,
+        "recall_weighted": 0.8931116389548693,
+        "f1_weighted": 0.8965536348886944,
+        "roc_auc_ovr": 0.9735785179075286
+      }
+    },
+    "roadvision_plus": {
+      "display_name": "RoadVisionPlus (DaPE+BiFPN+DySnake+CBAM)",
+      "history": {
+        "train_loss": [
+          1.0232,
+          0.6809,
+          0.6301,
+          0.4995,
+          0.4915,
+          0.4646,
+          0.3857,
+          0.3604,
+          0.3362,
+          0.3367,
+          0.3041,
+          0.2773,
+          0.3098,
+          0.2825
+        ],
+        "val_loss": [
+          0.6856,
+          0.9891,
+          0.6845,
+          0.6369,
+          0.6412,
+          0.5089,
+          0.3658,
+          0.4562,
+          0.4415,
+          0.3904,
+          0.3871,
+          0.3541,
+          0.3462,
+          0.355
+        ],
+        "train_acc": [
+          0.6183,
+          0.8047,
+          0.8287,
+          0.8744,
+          0.885,
+          0.8996,
+          0.9364,
+          0.9386,
+          0.9581,
+          0.9526,
+          0.9643,
+          0.976,
+          0.9676,
+          0.9738
+        ],
+        "val_acc": [
+          0.7615,
+          0.6783,
+          0.7768,
+          0.7987,
+          0.8118,
+          0.8293,
+          0.8818,
+          0.8621,
+          0.8534,
+          0.8796,
+          0.8862,
+          0.8972,
+          0.8972,
+          0.8928
+        ],
+        "val_f1": [
+          0.7438,
+          0.6438,
+          0.7505,
+          0.7685,
+          0.7791,
+          0.7933,
+          0.8674,
+          0.831,
+          0.8206,
+          0.8489,
+          0.8558,
+          0.861,
+          0.8625,
+          0.8619
+        ]
+      },
+      "train_eval_metrics": {
+        "accuracy": 0.98828125,
+        "precision_macro": 0.9771787386663137,
+        "recall_macro": 0.9921343753745401,
+        "f1_macro": 0.9843051304715519,
+        "precision_weighted": 0.9886982767481428,
+        "recall_weighted": 0.98828125,
+        "f1_weighted": 0.9883384984726844,
+        "roc_auc_ovr": 0.999589538192793
+      },
+      "val_metrics": {
+        "accuracy": 0.8971553610503282,
+        "precision_macro": 0.8465265308382733,
+        "recall_macro": 0.9030635586811857,
+        "f1_macro": 0.8624707249478585,
+        "precision_weighted": 0.9153921004775246,
+        "recall_weighted": 0.8971553610503282,
+        "f1_weighted": 0.9013588971813971,
+        "roc_auc_ovr": 0.9732608823251658
+      },
+      "test_metrics": {
+        "accuracy": 0.8931116389548693,
+        "precision_macro": 0.8364988185186609,
+        "recall_macro": 0.8745685038884135,
+        "f1_macro": 0.8503920693416652,
+        "precision_weighted": 0.9032435487998615,
+        "recall_weighted": 0.8931116389548693,
+        "f1_weighted": 0.8959673575892677,
+        "roc_auc_ovr": 0.9718897977854641
+      }
+    }
+  },
+  "top3_arches": [
+    "densenet121_bra",
+    "roadclip_dape_baseline",
+    "multiscale_dysnake"
+  ]
+}

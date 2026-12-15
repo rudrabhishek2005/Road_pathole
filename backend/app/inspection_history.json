@@ -1,0 +1,38 @@
+[
+  {
+    "id": "d2c75311",
+    "timestamp": "2026-12-15 15:54:42",
+    "location_name": "NH-71 Tirupati Corridor",
+    "latitude": 13.6288,
+    "longitude": 79.4192,
+    "predicted_class": "waterlogged_pothole",
+    "confidence": 0.6292,
+    "priority_score": 47.2,
+    "severity_tier": "Medium",
+    "recommended_sla": "Within 30 days"
+  },
+  {
+    "id": "abe37b36",
+    "timestamp": "2026-12-15 15:52:24",
+    "location_name": "Tirupati NH-71",
+    "latitude": 13.6288,
+    "longitude": 79.4192,
+    "predicted_class": "crack",
+    "confidence": 0.818,
+    "priority_score": 40.4,
+    "severity_tier": "Medium",
+    "recommended_sla": "Within 30 days"
+  },
+  {
+    "id": "7c859a7d",
+    "timestamp": "2026-12-15 15:50:42",
+    "location_name": "Survey Corridor",
+    "latitude": 13.6288,
+    "longitude": 79.4192,
+    "predicted_class": "crack",
+    "confidence": 0.8645,
+    "priority_score": 45.0,
+    "severity_tier": "Medium",
+    "recommended_sla": "Within 30 days"
+  }
+]

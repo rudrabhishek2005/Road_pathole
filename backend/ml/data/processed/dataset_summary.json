@@ -1,0 +1,43 @@
+{
+  "total_samples": 2670,
+  "num_classes": 4,
+  "class_names": [
+    "crack",
+    "pothole",
+    "surface_damage",
+    "waterlogged_pothole"
+  ],
+  "class_counts": {
+    "crack": 1000,
+    "pothole": 1000,
+    "waterlogged_pothole": 460,
+    "surface_damage": 210
+  },
+  "split_counts": {
+    "train": 1792,
+    "val": 457,
+    "test": 421
+  },
+  "imbalance_ratio": 4.76,
+  "missing_values_in_metadata": 0,
+  "raw_stats": {
+    "RDD.v8i.yolov8": {
+      "raw_images": 3563,
+      "duplicate_images_skipped": 0,
+      "corrupt_images": 0,
+      "missing_labels": 0,
+      "empty_labels": 104,
+      "tiny_boxes_skipped": 833
+    },
+    "damage_road": {
+      "raw_images": 500,
+      "duplicate_images_skipped": 7,
+      "corrupt_images": 0,
+      "missing_labels": 0,
+      "tiny_boxes_skipped": 15
+    }
+  },
+  "dropped_rare_classes": {},
+  "seed": 42,
+  "leakage_verified": true
+}

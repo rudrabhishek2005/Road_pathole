@@ -1,0 +1,34 @@
+Title: A Vision-Language Foundation Model and Benchmark for Road Damage Understanding
+
+Dataset: https://universe.roboflow.com/baka-1ravj/road-damage-det
+
+Here we are detecting: Road Damages
+
+pothole
+alligator cracking
+edge cracking
+longitudinal cracking
+patching
+rutting
+transverse cracking
+
+Algorithms/Models: YOLOv8, YOLO11, BiFPN, CBAM, DySnakeConv, BRA
+
+Technologies:
+Front-End: HTML, CSS, JS
+Back-End: Python
+Framework: Flask
+
+Web Application
+
+User
+- Register
+- Login
+- Home
+- Upload
+- Model Evaluation
+- Prediction
+* Input: Image/Live
+* Output: Damages
+- About
+- Logout

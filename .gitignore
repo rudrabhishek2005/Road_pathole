@@ -1,0 +1,29 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+venv/
+.venv/
+
+# Environment secrets
+backend/.env
+
+# Large raw/extracted/cropped datasets (re-generated via download_data.py & prepare_data.py)
+backend/ml/data/raw/
+backend/ml/data/extracted/
+backend/ml/data/processed/crops/
+*.part
+
+# Large PyTorch model weights (>100MB GitHub limit; re-generated via train.py)
+backend/ml/saved_models/*.pth
+
+# Frontend dependencies & build
+frontend/node_modules/
+frontend/dist/
+.vite/
+
+# OS / IDE
+.DS_Store
+Thumbs.db

@@ -1,0 +1,459 @@
+{
+  "best_model_name": "RoadVision-Ensemble (Top-3 Fusion)",
+  "best_model_arch": "roadvision_ensemble",
+  "checkpoint_file": "best_densenet121_bra.pth",
+  "ensemble_members": [
+    {
+      "arch": "densenet121_bra",
+      "checkpoint": "best_densenet121_bra.pth",
+      "weight": 0.5
+    },
+    {
+      "arch": "roadclip_dape_baseline",
+      "checkpoint": "best_roadclip_dape_baseline.pth",
+      "weight": 0.3
+    },
+    {
+      "arch": "multiscale_dysnake",
+      "checkpoint": "best_multiscale_dysnake.pth",
+      "weight": 0.2
+    }
+  ],
+  "image_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "class_names": [
+    "crack",
+    "pothole",
+    "surface_damage",
+    "waterlogged_pothole"
+  ],
+  "dataset_summary": {
+    "total_samples": 2670,
+    "num_classes": 4,
+    "class_names": [
+      "crack",
+      "pothole",
+      "surface_damage",
+      "waterlogged_pothole"
+    ],
+    "class_counts": {
+      "crack": 1000,
+      "pothole": 1000,
+      "waterlogged_pothole": 460,
+      "surface_damage": 210
+    },
+    "split_counts": {
+      "train": 1792,
+      "val": 457,
+      "test": 421
+    },
+    "imbalance_ratio": 4.76,
+    "missing_values_in_metadata": 0,
+    "raw_stats": {
+      "RDD.v8i.yolov8": {
+        "raw_images": 3563,
+        "duplicate_images_skipped": 0,
+        "corrupt_images": 0,
+        "missing_labels": 0,
+        "empty_labels": 104,
+        "tiny_boxes_skipped": 833
+      },
+      "damage_road": {
+        "raw_images": 500,
+        "duplicate_images_skipped": 7,
+        "corrupt_images": 0,
+        "missing_labels": 0,
+        "tiny_boxes_skipped": 15
+      }
+    },
+    "dropped_rare_classes": {},
+    "seed": 42,
+    "leakage_verified": true
+  },
+  "test_metrics": {
+    "accuracy": 0.9169,
+    "precision_macro": 0.8652,
+    "recall_macro": 0.9143,
+    "f1_macro": 0.8822,
+    "precision_weighted": 0.9289,
+    "recall_weighted": 0.9169,
+    "f1_weighted": 0.9202,
+    "roc_auc_ovr": 0.9819
+  },
+  "confusion_matrix": [
+    [
+      161,
+      6,
+      1,
+      0
+    ],
+    [
+      5,
+      137,
+      12,
+      3
+    ],
+    [
+      0,
+      2,
+      28,
+      1
+    ],
+    [
+      0,
+      0,
+      5,
+      60
+    ]
+  ],
+  "classification_report": {
+    "crack": {
+      "precision": 0.9698795180722891,
+      "recall": 0.9583333333333334,
+      "f1-score": 0.9640718562874252,
+      "support": 168.0
+    },
+    "pothole": {
+      "precision": 0.9448275862068966,
+      "recall": 0.8726114649681529,
+      "f1-score": 0.9072847682119205,
+      "support": 157.0
+    },
+    "surface_damage": {
+      "precision": 0.6086956521739131,
+      "recall": 0.9032258064516129,
+      "f1-score": 0.7272727272727273,
+      "support": 31.0
+    },
+    "waterlogged_pothole": {
+      "precision": 0.9375,
+      "recall": 0.9230769230769231,
+      "f1-score": 0.9302325581395349,
+      "support": 65.0
+    },
+    "accuracy": 0.9168646080760094,
+    "macro avg": {
+      "precision": 0.8652256891132747,
+      "recall": 0.9143118819575056,
+      "f1-score": 0.8822154774779019,
+      "support": 421.0
+    },
+    "weighted avg": {
+      "precision": 0.9289424116104956,
+      "recall": 0.9168646080760094,
+      "f1-score": 0.9202336135156373,
+      "support": 421.0
+    }
+  },
+  "model_comparison": [
+    {
+      "model_name": "roadclip_dape_baseline",
+      "display_name": "RoadCLIP-DaPE (Base Paper Baseline)",
+      "role": "Base Paper Baseline",
+      "params_m": 86.04,
+      "val_accuracy": 0.8928,
+      "train_accuracy": 0.9944,
+      "accuracy": 0.9002,
+      "precision_macro": 0.8606,
+      "recall_macro": 0.8646,
+      "f1_macro": 0.8626,
+      "precision_weighted": 0.9005,
+      "recall_weighted": 0.9002,
+      "f1_weighted": 0.9003,
+      "roc_auc_ovr": 0.9738,
+      "is_best": false
+    },
+    {
+      "model_name": "resnet50_cbam",
+      "display_name": "ResNet50 + CBAM",
+      "role": "Attention CNN",
+      "params_m": 25.08,
+      "val_accuracy": 0.8665,
+      "train_accuracy": 0.9604,
+      "accuracy": 0.8575,
+      "precision_macro": 0.8072,
+      "recall_macro": 0.852,
+      "f1_macro": 0.8209,
+      "precision_weighted": 0.8747,
+      "recall_weighted": 0.8575,
+      "f1_weighted": 0.8631,
+      "roc_auc_ovr": 0.962,
+      "is_best": false
+    },
+    {
+      "model_name": "densenet121_bra",
+      "display_name": "DenseNet121 + Spatial Attention",
+      "role": "Dense Feature Reuse",
+      "params_m": 7.48,
+      "val_accuracy": 0.884,
+      "train_accuracy": 0.9743,
+      "accuracy": 0.905,
+      "precision_macro": 0.8541,
+      "recall_macro": 0.9028,
+      "f1_macro": 0.8706,
+      "precision_weighted": 0.919,
+      "recall_weighted": 0.905,
+      "f1_weighted": 0.9094,
+      "roc_auc_ovr": 0.9711,
+      "is_best": false
+    },
+    {
+      "model_name": "multiscale_dysnake",
+      "display_name": "BiFPN + DySnake-Strip Net",
+      "role": "Crack-Topology Multi-Scale",
+      "params_m": 26.58,
+      "val_accuracy": 0.8731,
+      "train_accuracy": 0.9838,
+      "accuracy": 0.8931,
+      "precision_macro": 0.8473,
+      "recall_macro": 0.8901,
+      "f1_macro": 0.8614,
+      "precision_weighted": 0.905,
+      "recall_weighted": 0.8931,
+      "f1_weighted": 0.8966,
+      "roc_auc_ovr": 0.9736,
+      "is_best": false
+    },
+    {
+      "model_name": "roadvision_plus",
+      "display_name": "RoadVisionPlus (DaPE+BiFPN+DySnake+CBAM)",
+      "role": "Proposed Champion",
+      "params_m": 26.64,
+      "val_accuracy": 0.8972,
+      "train_accuracy": 0.9883,
+      "accuracy": 0.8931,
+      "precision_macro": 0.8365,
+      "recall_macro": 0.8746,
+      "f1_macro": 0.8504,
+      "precision_weighted": 0.9032,
+      "recall_weighted": 0.8931,
+      "f1_weighted": 0.896,
+      "roc_auc_ovr": 0.9719,
+      "is_best": false
+    },
+    {
+      "model_name": "roadvision_ensemble",
+      "display_name": "RoadVision-Ensemble (Top-3 Fusion)",
+      "role": "Calibrated Ensemble",
+      "params_m": 120.1,
+      "val_accuracy": 0.8972,
+      "train_accuracy": 0.9944,
+      "accuracy": 0.9169,
+      "precision_macro": 0.8652,
+      "recall_macro": 0.9143,
+      "f1_macro": 0.8822,
+      "precision_weighted": 0.9289,
+      "recall_weighted": 0.9169,
+      "f1_weighted": 0.9202,
+      "roc_auc_ovr": 0.9819,
+      "is_best": true
+    }
+  ],
+  "tuning_summary": {
+    "best_config": {
+      "lr": 0.0003,
+      "dropout": 0.3,
+      "lambda_proto": 0.1
+    },
+    "trials": [
+      {
+        "lr": 0.00025,
+        "dropout": 0.25,
+        "lambda_proto": 0.15,
+        "val_accuracy": 0.8009,
+        "val_f1": 0.7748
+      },
+      {
+        "lr": 0.00015,
+        "dropout": 0.35,
+        "lambda_proto": 0.25,
+        "val_accuracy": 0.7921,
+        "val_f1": 0.7616
+      },
+      {
+        "lr": 0.0003,
+        "dropout": 0.3,
+        "lambda_proto": 0.1,
+        "val_accuracy": 0.814,
+        "val_f1": 0.7851
+      }
+    ]
+  },
+  "cv_summary": {
+    "folds": [
+      {
+        "fold": 1,
+        "val_accuracy": 0.8296,
+        "val_f1_macro": 0.8119
+      },
+      {
+        "fold": 2,
+        "val_accuracy": 0.8294,
+        "val_f1_macro": 0.8154
+      },
+      {
+        "fold": 3,
+        "val_accuracy": 0.8808,
+        "val_f1_macro": 0.8574
+      }
+    ],
+    "mean_accuracy": 0.8466,
+    "std_accuracy": 0.0242,
+    "mean_f1_macro": 0.8282
+  },
+  "training_history": {
+    "train_loss": [
+      1.0339,
+      0.6255,
+      0.5515,
+      0.4623,
+      0.4448,
+      0.4087,
+      0.3731,
+      0.3673,
+      0.341,
+      0.3219
+    ],
+    "val_loss": [
+      0.724,
+      0.5175,
+      0.4559,
+      0.553,
+      0.574,
+      0.458,
+      0.4687,
+      0.4086,
+      0.3872,
+      0.4115
+    ],
+    "train_acc": [
+      0.5603,
+      0.8047,
+      0.8371,
+      0.8811,
+      0.8951,
+      0.9085,
+      0.9431,
+      0.9314,
+      0.9475,
+      0.9632
+    ],
+    "val_acc": [
+      0.7462,
+      0.8228,
+      0.8468,
+      0.8074,
+      0.779,
+      0.8446,
+      0.8578,
+      0.8796,
+      0.884,
+      0.8775
+    ],
+    "val_f1": [
+      0.7096,
+      0.7907,
+      0.8167,
+      0.7694,
+      0.7424,
+      0.8103,
+      0.8173,
+      0.8368,
+      0.8449,
+      0.8387
+    ]
+  },
+  "overfitting_check": {
+    "status": "Mild Overfitting",
+    "train_accuracy": 0.9944,
+    "val_accuracy": 0.8972,
+    "test_accuracy": 0.9169,
+    "train_test_gap": 0.0775,
+    "verdict": "Mild overfitting observed (Train-Test gap 7.75%), mitigated by weight decay, dropout, label smoothing, and early stopping."
+  },
+  "dape_feature_importance": [
+    {
+      "feature": "Crop_aspect_ratio",
+      "mean_abs_shap": 0.06591
+    },
+    {
+      "feature": "Mean_Blue_channel",
+      "mean_abs_shap": 0.03841
+    },
+    {
+      "feature": "DaPE_edge_density",
+      "mean_abs_shap": 0.02715
+    },
+    {
+      "feature": "Texture_Laplacian_var",
+      "mean_abs_shap": 0.02354
+    },
+    {
+      "feature": "Surface_brightness",
+      "mean_abs_shap": 0.02303
+    },
+    {
+      "feature": "DaPE_cos_theta",
+      "mean_abs_shap": 0.02201
+    },
+    {
+      "feature": "DaPE_spatial_spread",
+      "mean_abs_shap": 0.01877
+    },
+    {
+      "feature": "DaPE_sin_theta",
+      "mean_abs_shap": 0.01693
+    },
+    {
+      "feature": "Mean_Red_channel",
+      "mean_abs_shap": 0.01613
+    },
+    {
+      "feature": "Surface_contrast",
+      "mean_abs_shap": 0.0154
+    }
+  ],
+  "plots": [
+    {
+      "filename": "model_comparison.png",
+      "title": "Model Comparison vs. 90% Target & Base Paper"
+    },
+    {
+      "filename": "training_curves.png",
+      "title": "Training vs. Validation Loss & Accuracy Curves"
+    },
+    {
+      "filename": "confusion_matrix.png",
+      "title": "Test Confusion Matrix"
+    },
+    {
+      "filename": "roc_curves.png",
+      "title": "Multi-Class ROC Curves (OvR)"
+    },
+    {
+      "filename": "gradcam_explainability.png",
+      "title": "Grad-CAM Visual Explainability"
+    },
+    {
+      "filename": "feature_importance_shap.png",
+      "title": "SHAP DaPE Geometric & Texture Importance"
+    },
+    {
+      "filename": "eda_class_distribution.png",
+      "title": "EDA: Class Distribution & Stratified Splits"
+    },
+    {
+      "filename": "eda_image_properties.png",
+      "title": "EDA: Aspect Ratio, Brightness & Edge Density"
+    }
+  ]
+}
