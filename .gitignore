@@ -17,7 +17,9 @@ backend/ml/data/processed/crops/
 *.part
 
 # Large PyTorch model weights (>100MB GitHub limit; re-generated via train.py)
+# Keep best_densenet121_bra.pth (29 MB, 90.50% accuracy) for instant out-of-the-box run
 backend/ml/saved_models/*.pth
+!backend/ml/saved_models/best_densenet121_bra.pth
 
 # Frontend dependencies & build
 frontend/node_modules/

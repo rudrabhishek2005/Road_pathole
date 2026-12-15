@@ -61,7 +61,13 @@ class ModelService:
 
             ensemble_spec = self.metadata.get("ensemble_members")
             if ensemble_spec:
-                for member in ensemble_spec:
+                available_members = [
+                    m for m in ensemble_spec
+                    if os.path.exists(os.path.join(self.model_dir, m["checkpoint"]))
+                ]
+                if not available_members:
+                    raise FileNotFoundError(f"No model checkpoints found in {self.model_dir}")
+                for member in available_members:
                     ckpt_path = os.path.join(self.model_dir, member["checkpoint"])
                     net = build_model(member["arch"], num_classes=len(self.class_names), pretrained=False)
                     state = torch.load(ckpt_path, map_location=self.device, weights_only=True)
@@ -69,7 +75,10 @@ class ModelService:
                     net.to(self.device).eval()
                     self.models.append({"name": member["arch"], "weight": float(member["weight"]), "net": net})
                 self.primary_model = self.models[0]["net"]
-                self.primary_model_name = self.metadata.get("best_model_name", "RoadVision-Ensemble")
+                if len(self.models) == len(ensemble_spec):
+                    self.primary_model_name = self.metadata.get("best_model_name", "RoadVision-Ensemble")
+                else:
+                    self.primary_model_name = f"DenseNet121 + Spatial Attention ({self.models[0]['name']})"
             else:
                 ckpt_file = self.metadata.get("checkpoint_file", "best_model.pth")
                 arch = self.metadata.get("best_model_arch", "roadvision_plus")
