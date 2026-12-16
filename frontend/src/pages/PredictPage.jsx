@@ -235,12 +235,16 @@ export default function PredictPage() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-              Input Preview &amp; Grad-CAM Localization
+              {result?.detections_overlay
+                ? `Detected Defects (${result.total_detections ?? 0} found) & Grad-CAM Localization`
+                : 'Input Preview & Grad-CAM Localization'}
             </div>
             <div className="grid-2">
               <div style={{ background: '#091020', borderRadius: '10px', padding: '0.5rem', textAlign: 'center', minHeight: '200px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                {previewUrl ? (
-                  <img src={previewUrl} alt="Road preview" style={{ maxWidth: '100%', maxHeight: '230px', borderRadius: '8px' }} />
+                {result?.detections_overlay ? (
+                  <img src={result.detections_overlay} alt="All detected road defects" style={{ maxWidth: '100%', maxHeight: '250px', borderRadius: '8px' }} />
+                ) : previewUrl ? (
+                  <img src={previewUrl} alt="Road preview" style={{ maxWidth: '100%', maxHeight: '250px', borderRadius: '8px' }} />
                 ) : (
                   <span style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>No image selected</span>
                 )}
@@ -250,7 +254,7 @@ export default function PredictPage() {
                   <img
                     src={result.explainability.gradcam_overlay}
                     alt="Grad-CAM Overlay"
-                    style={{ maxWidth: '100%', maxHeight: '230px', borderRadius: '8px' }}
+                    style={{ maxWidth: '100%', maxHeight: '250px', borderRadius: '8px' }}
                   />
                 ) : (
                   <span style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>Grad-CAM heatmap will appear here</span>
@@ -262,56 +266,103 @@ export default function PredictPage() {
       </div>
 
       {result && (
-        <div className="grid-2">
-          <div className="card">
-            <div className="card-title">
-              <span>Diagnosis &amp; Maintenance Priority</span>
-              <span className={`badge ${severityBadge(result.priority?.severity_tier)}`}>
-                {result.priority?.severity_tier} Priority
-              </span>
-            </div>
+        <>
+          <div className="grid-2">
+            <div className="card">
+              <div className="card-title">
+                <span>Diagnosis &amp; Maintenance Priority</span>
+                <span className={`badge ${severityBadge(result.priority?.severity_tier)}`}>
+                  {result.priority?.severity_tier} Priority
+                </span>
+              </div>
 
-            <div className="grid-2" style={{ marginBottom: '1rem' }}>
-              <div style={{ background: 'var(--bg-elevated)', padding: '0.9rem', borderRadius: '10px' }}>
-                <div className="stat-label">Predicted Damage</div>
-                <div style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--primary)', marginTop: '0.25rem' }}>
-                  {result.predicted_class.replace(/_/g, ' ')}
+              <div className="grid-2" style={{ marginBottom: '1rem' }}>
+                <div style={{ background: 'var(--bg-elevated)', padding: '0.9rem', borderRadius: '10px' }}>
+                  <div className="stat-label">Primary Damage</div>
+                  <div style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--primary)', marginTop: '0.25rem' }}>
+                    {result.predicted_class.replace(/_/g, ' ')}
+                  </div>
+                  <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                    Confidence: <strong>{(result.confidence * 100).toFixed(2)}%</strong> &bull; Total Detected:{' '}
+                    <strong>{result.total_detections ?? 0}</strong>
+                  </div>
                 </div>
-                <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                  Confidence: <strong>{(result.confidence * 100).toFixed(2)}%</strong>
+                <div style={{ background: 'var(--bg-elevated)', padding: '0.9rem', borderRadius: '10px' }}>
+                  <div className="stat-label">Priority Score</div>
+                  <div style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--warning)', marginTop: '0.25rem' }}>
+                    {result.priority?.priority_score} / 100
+                  </div>
+                  <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                    SLA: <strong>{result.priority?.recommended_sla}</strong>
+                  </div>
                 </div>
               </div>
-              <div style={{ background: 'var(--bg-elevated)', padding: '0.9rem', borderRadius: '10px' }}>
-                <div className="stat-label">Priority Score</div>
-                <div style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--warning)', marginTop: '0.25rem' }}>
-                  {result.priority?.priority_score} / 100
-                </div>
-                <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                  SLA: <strong>{result.priority?.recommended_sla}</strong>
-                </div>
+
+              <p style={{ fontSize: '0.9rem', marginBottom: '0.85rem' }}>
+                <strong>Engineering Action:</strong> {result.priority?.action}
+              </p>
+
+              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                <span>DaPE Orientation: <strong>{result.explainability?.dape_dominant_angle_deg}&deg;</strong></span>
+                <span>Edge Density: <strong>{result.explainability?.dape_edge_density}</strong></span>
+                <span>Defect Area Ratio: <strong>{(result.explainability?.damage_extent_ratio * 100).toFixed(1)}%</strong></span>
+                <span>Latency: <strong>{result.inference_time_ms} ms</strong></span>
               </div>
             </div>
 
-            <p style={{ fontSize: '0.9rem', marginBottom: '0.85rem' }}>
-              <strong>Engineering Action:</strong> {result.priority?.action}
-            </p>
-
-            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-              <span>DaPE Orientation: <strong>{result.explainability?.dape_dominant_angle_deg}&deg;</strong></span>
-              <span>Edge Density: <strong>{result.explainability?.dape_edge_density}</strong></span>
-              <span>Defect Area Ratio: <strong>{(result.explainability?.damage_extent_ratio * 100).toFixed(1)}%</strong></span>
-              <span>Latency: <strong>{result.inference_time_ms} ms</strong></span>
+            <div className="card">
+              <div className="card-title">
+                <span>Class Probability Distribution</span>
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{result.model_name}</span>
+              </div>
+              <ConfidenceChart predictions={result.top_predictions} />
             </div>
           </div>
 
           <div className="card">
             <div className="card-title">
-              <span>Class Probability Distribution</span>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{result.model_name}</span>
+              <span>All Detected Road Defects ({result.total_detections ?? 0})</span>
+              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                {Object.entries(result.class_counts || {}).map(([cls, count]) => (
+                  <span key={cls} className="badge badge-medium">
+                    {cls.replace(/_/g, ' ')}: {count}
+                  </span>
+                ))}
+              </div>
             </div>
-            <ConfidenceChart predictions={result.top_predictions} />
+
+            {result.detections && result.detections.length > 0 ? (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Defect Type</th>
+                      <th>Confidence</th>
+                      <th>Bounding Box (x1, y1, x2, y2)</th>
+                      <th>Area Coverage</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {result.detections.map((d) => (
+                      <tr key={d.id}>
+                        <td><strong>#{d.id}</strong></td>
+                        <td style={{ fontWeight: 600 }}>{d.label.replace(/_/g, ' ')}</td>
+                        <td style={{ color: 'var(--accent)', fontWeight: 600 }}>{(d.confidence * 100).toFixed(1)}%</td>
+                        <td><code>[{d.bbox.join(', ')}]</code></td>
+                        <td>{(d.area_ratio * 100).toFixed(2)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                No localized bounding boxes exceeded the confidence threshold; see full-image classification and Grad-CAM above.
+              </p>
+            )}
           </div>
-        </div>
+        </>
       )}
     </div>
   )

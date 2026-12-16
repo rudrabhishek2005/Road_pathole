@@ -154,6 +154,183 @@ class ModelService:
         overlay = np.uint8(0.58 * rgb_resized + 0.42 * heatmap_rgb)
         return encode_rgb_to_base64(overlay, fmt="PNG"), round(damage_extent_ratio, 4)
 
+    @staticmethod
+    def _iou(box_a: List[int], box_b: List[int]) -> float:
+        ax1, ay1, ax2, ay2 = box_a
+        bx1, by1, bx2, by2 = box_b
+        ix1, iy1 = max(ax1, bx1), max(ay1, by1)
+        ix2, iy2 = min(ax2, bx2), min(ay2, by2)
+        iw, ih = max(0, ix2 - ix1), max(0, iy2 - iy1)
+        inter = iw * ih
+        if inter <= 0:
+            return 0.0
+        area_a = max(1, (ax2 - ax1) * (ay2 - ay1))
+        area_b = max(1, (bx2 - bx1) * (by2 - by1))
+        return inter / float(area_a + area_b - inter)
+
+    def _propose_defect_regions(self, rgb: np.ndarray) -> List[List[int]]:
+        """Propose candidate bounding boxes for all potholes, puddles, and cracks in a road scene."""
+        h, w = rgb.shape[:2]
+        gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+        hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+
+        # Restrict primary CV proposals to road plane (skip top 18% sky band if image is tall street view)
+        y_start = int(h * 0.18) if h >= 220 else 0
+        roi_gray = gray[y_start:, :]
+        clahe = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8)).apply(roi_gray)
+
+        # 1. Dark cavity / dry pothole detector (morphological black-hat)
+        k_size = max(15, int(min(h, w) * 0.06) | 1)
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_size, k_size))
+        blackhat = cv2.morphologyEx(clahe, cv2.MORPH_BLACKHAT, kernel)
+        _, dark_mask = cv2.threshold(blackhat, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+
+        # 2. Waterlogged puddle reflection detector (bright, low-saturation regions on road)
+        roi_sat = hsv[y_start:, :, 1]
+        roi_val = hsv[y_start:, :, 2]
+        puddle_mask = ((roi_val > 155) & (roi_sat < 75)).astype(np.uint8) * 255
+
+        # 3. High-gradient crack/spalling mask
+        gx = cv2.Sobel(clahe, cv2.CV_32F, 1, 0, ksize=3)
+        gy = cv2.Sobel(clahe, cv2.CV_32F, 0, 1, ksize=3)
+        grad = np.sqrt(gx * gx + gy * gy)
+        grad_u8 = np.clip(grad / (grad.max() + 1e-6) * 255.0, 0, 255).astype(np.uint8)
+        _, edge_mask = cv2.threshold(grad_u8, 48, 255, cv2.THRESH_BINARY)
+
+        # Clean & extract contours from each cue independently so adjacent potholes stay separate
+        min_w = max(24, int(w * 0.045))
+        min_h = max(18, int(h * 0.035))
+        max_area = w * h * 0.45
+        raw_boxes: List[List[int]] = []
+
+        k_close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+        for mask in (dark_mask, puddle_mask, edge_mask):
+            cleaned = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, k_close)
+            cleaned = cv2.morphologyEx(cleaned, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+            contours, _ = cv2.findContours(cleaned, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+            for cnt in contours:
+                x, y, bw, bh = cv2.boundingRect(cnt)
+                area = bw * bh
+                if bw < min_w or bh < min_h or area > max_area:
+                    continue
+                # Skip ultra-thin border artifacts
+                if bw / max(1, bh) > 8.0 or bh / max(1, bw) > 8.0:
+                    continue
+                x1 = max(0, x)
+                y1 = max(0, y + y_start)
+                x2 = min(w, x + bw)
+                y2 = min(h, y + y_start + bh)
+                # Verify region has meaningful surface texture (not flat sky/wall)
+                patch = gray[y1:y2, x1:x2]
+                if patch.size == 0 or float(patch.std()) < 10.0:
+                    continue
+                raw_boxes.append([x1, y1, x2, y2])
+
+        # Deduplicate near-identical proposals before batch inference
+        deduped: List[List[int]] = []
+        for b in sorted(raw_boxes, key=lambda bx: (bx[2] - bx[0]) * (bx[3] - bx[1]), reverse=True):
+            if all(self._iou(b, kept) < 0.65 for kept in deduped):
+                deduped.append(b)
+            if len(deduped) >= 48:
+                break
+        return deduped
+
+    def detect_all_defects(self, pil_img: Image.Image, conf_threshold: float = 0.52) -> Dict[str, Any]:
+        """Detect and classify every pothole/crack defect in a full road image using
+        multi-cue region proposals + batched PyTorch classification + NMS.
+        """
+        rgb = np.array(pil_img, dtype=np.uint8)
+        h, w = rgb.shape[:2]
+        proposals = self._propose_defect_regions(rgb)
+
+        detections: List[Dict[str, Any]] = []
+        if proposals:
+            tensors = []
+            padded_boxes = []
+            for x1, y1, x2, y2 in proposals:
+                bw, bh = x2 - x1, y2 - y1
+                px, py = int(max(10, bw * 0.20)), int(max(10, bh * 0.20))
+                cx1, cy1 = max(0, x1 - px), max(0, y1 - py)
+                cx2, cy2 = min(w, x2 + px), min(h, y2 + py)
+                crop_pil = Image.fromarray(rgb[cy1:cy2, cx1:cx2])
+                tensors.append(self.transform(crop_pil))
+                padded_boxes.append([x1, y1, x2, y2])
+
+            batch = torch.stack(tensors, dim=0).to(self.device)
+            probs_accum = np.zeros((len(proposals), len(self.class_names)), dtype=np.float64)
+            total_w = 0.0
+            with torch.no_grad():
+                for member in self.models:
+                    logits = member["net"](batch)
+                    probs = F.softmax(logits, dim=-1).cpu().numpy()
+                    probs_accum += member["weight"] * probs
+                    total_w += member["weight"]
+            probs_final = probs_accum / max(total_w, 1e-8)
+
+            candidates = []
+            for box, prob_vec in zip(padded_boxes, probs_final):
+                cls_idx = int(np.argmax(prob_vec))
+                conf = float(prob_vec[cls_idx])
+                if conf >= conf_threshold:
+                    candidates.append({
+                        "bbox": box,
+                        "label": self.class_names[cls_idx],
+                        "confidence": round(conf, 4),
+                    })
+
+            # Class-agnostic NMS (IoU > 0.35) so each physical pothole gets one crisp box
+            candidates.sort(key=lambda d: d["confidence"], reverse=True)
+            kept: List[Dict[str, Any]] = []
+            for cand in candidates:
+                if all(self._iou(cand["bbox"], k["bbox"]) < 0.35 for k in kept):
+                    kept.append(cand)
+                if len(kept) >= 15:
+                    break
+            detections = kept
+
+        # Draw bounding boxes on a copy of the original image
+        annotated = rgb.copy()
+        color_map = {
+            "waterlogged_pothole": (239, 68, 68),   # red
+            "pothole": (245, 158, 11),              # amber
+            "surface_damage": (168, 85, 247),       # purple
+            "crack": (56, 189, 248),                # cyan
+        }
+        thickness = max(2, int(min(h, w) / 220))
+        font_scale = max(0.45, min(0.85, min(h, w) / 700.0))
+
+        class_counts: Dict[str, int] = {}
+        for idx, det in enumerate(detections, 1):
+            x1, y1, x2, y2 = det["bbox"]
+            lbl = det["label"]
+            det["id"] = idx
+            det["area_ratio"] = round(((x2 - x1) * (y2 - y1)) / float(max(1, h * w)), 4)
+            class_counts[lbl] = class_counts.get(lbl, 0) + 1
+
+            color = color_map.get(lbl, (56, 189, 248))
+            cv2.rectangle(annotated, (x1, y1), (x2, y2), color, thickness)
+            tag = f"#{idx} {lbl.replace('_', ' ')} {det['confidence']*100:.0f}%"
+            (tw, th), _ = cv2.getTextSize(tag, cv2.FONT_HERSHEY_SIMPLEX, font_scale, 2)
+            ty1 = max(0, y1 - th - 8)
+            cv2.rectangle(annotated, (x1, ty1), (x1 + tw + 8, ty1 + th + 8), color, -1)
+            cv2.putText(
+                annotated,
+                tag,
+                (x1 + 4, ty1 + th + 4),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                font_scale,
+                (10, 15, 28),
+                2,
+                cv2.LINE_AA,
+            )
+
+        return {
+            "total_detections": len(detections),
+            "class_counts": class_counts,
+            "detections": detections,
+            "detections_overlay": encode_rgb_to_base64(annotated, fmt="PNG"),
+        }
+
     def predict(self, pil_img: Image.Image) -> Dict[str, Any]:
         """Run inference + Grad-CAM + DaPE orientation analysis + priority scoring."""
         if not self.loaded:
@@ -178,6 +355,11 @@ class ModelService:
         confidence = float(probs_final[pred_idx])
 
         gradcam_b64, extent_ratio = self._compute_gradcam(tensor, pred_idx, rgb_resized)
+        multi_det = self.detect_all_defects(pil_img)
+        if multi_det["total_detections"] > 0:
+            total_det_area = sum(d["area_ratio"] for d in multi_det["detections"])
+            extent_ratio = round(max(extent_ratio, min(0.85, total_det_area)), 4)
+
         dape_vec = compute_dape_descriptor(rgb_resized, grid_size=4)
         # Summarize dominant orientation & edge intensity from 4x4 grid
         cos_vals = dape_vec[2::5]
@@ -201,6 +383,10 @@ class ModelService:
             "confidence": round(confidence, 4),
             "probabilities": {k: round(v, 4) for k, v in sorted_pairs},
             "top_predictions": [{"label": k, "probability": round(v, 4)} for k, v in sorted_pairs],
+            "total_detections": multi_det["total_detections"],
+            "class_counts": multi_det["class_counts"],
+            "detections": multi_det["detections"],
+            "detections_overlay": multi_det["detections_overlay"],
             "priority": priority,
             "explainability": {
                 "gradcam_overlay": gradcam_b64,
