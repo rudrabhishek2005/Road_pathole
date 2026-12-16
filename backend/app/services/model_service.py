@@ -169,75 +169,81 @@ class ModelService:
         return inter / float(area_a + area_b - inter)
 
     def _propose_defect_regions(self, rgb: np.ndarray) -> List[List[int]]:
-        """Propose candidate bounding boxes for all potholes, puddles, and cracks in a road scene."""
+        """Propose high-precision candidate bounding boxes for road defects while rejecting sky, foliage, and lane markings."""
         h, w = rgb.shape[:2]
         gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
         hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
 
-        # Restrict primary CV proposals to road plane (skip top 18% sky band if image is tall street view)
-        y_start = int(h * 0.18) if h >= 220 else 0
+        # Road plane typically occupies lower 70% in street/dashcam photos
+        y_start = int(h * 0.30) if h >= 240 else 0
         roi_gray = gray[y_start:, :]
         clahe = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8)).apply(roi_gray)
 
         # 1. Dark cavity / dry pothole detector (morphological black-hat)
-        k_size = max(15, int(min(h, w) * 0.06) | 1)
+        k_size = max(17, int(min(h, w) * 0.065) | 1)
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_size, k_size))
         blackhat = cv2.morphologyEx(clahe, cv2.MORPH_BLACKHAT, kernel)
         _, dark_mask = cv2.threshold(blackhat, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
 
-        # 2. Waterlogged puddle reflection detector (bright, low-saturation regions on road)
+        # 2. Waterlogged puddle reflection detector (bright, low-saturation regions on road, excluding white lane paint)
         roi_sat = hsv[y_start:, :, 1]
         roi_val = hsv[y_start:, :, 2]
-        puddle_mask = ((roi_val > 155) & (roi_sat < 75)).astype(np.uint8) * 255
+        puddle_mask = ((roi_val > 145) & (roi_val < 238) & (roi_sat < 60)).astype(np.uint8) * 255
 
-        # 3. High-gradient crack/spalling mask
+        # 3. High-gradient crack/spalling mask (strict threshold to ignore normal asphalt grain)
         gx = cv2.Sobel(clahe, cv2.CV_32F, 1, 0, ksize=3)
         gy = cv2.Sobel(clahe, cv2.CV_32F, 0, 1, ksize=3)
         grad = np.sqrt(gx * gx + gy * gy)
         grad_u8 = np.clip(grad / (grad.max() + 1e-6) * 255.0, 0, 255).astype(np.uint8)
-        _, edge_mask = cv2.threshold(grad_u8, 48, 255, cv2.THRESH_BINARY)
+        _, edge_mask = cv2.threshold(grad_u8, 68, 255, cv2.THRESH_BINARY)
 
-        # Clean & extract contours from each cue independently so adjacent potholes stay separate
-        min_w = max(24, int(w * 0.045))
-        min_h = max(18, int(h * 0.035))
-        max_area = w * h * 0.45
+        min_w = max(28, int(w * 0.055))
+        min_h = max(20, int(h * 0.04))
+        max_area = w * h * 0.28
         raw_boxes: List[List[int]] = []
 
         k_close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
         for mask in (dark_mask, puddle_mask, edge_mask):
             cleaned = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, k_close)
-            cleaned = cv2.morphologyEx(cleaned, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+            cleaned = cv2.morphologyEx(cleaned, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
             contours, _ = cv2.findContours(cleaned, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
             for cnt in contours:
                 x, y, bw, bh = cv2.boundingRect(cnt)
                 area = bw * bh
                 if bw < min_w or bh < min_h or area > max_area:
                     continue
-                # Skip ultra-thin border artifacts
-                if bw / max(1, bh) > 8.0 or bh / max(1, bw) > 8.0:
+                if bw / max(1, bh) > 6.5 or bh / max(1, bw) > 6.5:
                     continue
                 x1 = max(0, x)
                 y1 = max(0, y + y_start)
                 x2 = min(w, x + bw)
                 y2 = min(h, y + y_start + bh)
-                # Verify region has meaningful surface texture (not flat sky/wall)
-                patch = gray[y1:y2, x1:x2]
-                if patch.size == 0 or float(patch.std()) < 10.0:
+
+                patch_gray = gray[y1:y2, x1:x2]
+                if patch_gray.size == 0 or float(patch_gray.std()) < 16.0:
                     continue
+
+                # Reject vegetation (green-dominant) or blue sky patches
+                patch_rgb = rgb[y1:y2, x1:x2]
+                mr, mg, mb = float(patch_rgb[:, :, 0].mean()), float(patch_rgb[:, :, 1].mean()), float(patch_rgb[:, :, 2].mean())
+                if mg > mr + 10.0 and mg > mb + 10.0:
+                    continue
+                if mb > mr + 18.0 and float(patch_gray.mean()) > 135.0:
+                    continue
+
                 raw_boxes.append([x1, y1, x2, y2])
 
-        # Deduplicate near-identical proposals before batch inference
         deduped: List[List[int]] = []
         for b in sorted(raw_boxes, key=lambda bx: (bx[2] - bx[0]) * (bx[3] - bx[1]), reverse=True):
-            if all(self._iou(b, kept) < 0.65 for kept in deduped):
+            if all(self._iou(b, kept) < 0.55 for kept in deduped):
                 deduped.append(b)
-            if len(deduped) >= 48:
+            if len(deduped) >= 36:
                 break
         return deduped
 
-    def detect_all_defects(self, pil_img: Image.Image, conf_threshold: float = 0.52) -> Dict[str, Any]:
+    def detect_all_defects(self, pil_img: Image.Image, conf_threshold: float = 0.72) -> Dict[str, Any]:
         """Detect and classify every pothole/crack defect in a full road image using
-        multi-cue region proposals + batched PyTorch classification + NMS.
+        multi-cue region proposals + batched PyTorch classification + margin filtering + NMS.
         """
         rgb = np.array(pil_img, dtype=np.uint8)
         h, w = rgb.shape[:2]
@@ -269,22 +275,28 @@ class ModelService:
 
             candidates = []
             for box, prob_vec in zip(padded_boxes, probs_final):
+                sorted_probs = np.sort(prob_vec)[::-1]
                 cls_idx = int(np.argmax(prob_vec))
-                conf = float(prob_vec[cls_idx])
-                if conf >= conf_threshold:
+                conf = float(sorted_probs[0])
+                margin = float(sorted_probs[0] - sorted_probs[1]) if len(sorted_probs) > 1 else conf
+                lbl = self.class_names[cls_idx]
+
+                # Stricter threshold for surface_damage/crack to avoid false positives on normal asphalt
+                min_req = 0.78 if lbl in ("surface_damage", "crack") else conf_threshold
+                if conf >= min_req and margin >= 0.25:
                     candidates.append({
                         "bbox": box,
-                        "label": self.class_names[cls_idx],
+                        "label": lbl,
                         "confidence": round(conf, 4),
                     })
 
-            # Class-agnostic NMS (IoU > 0.35) so each physical pothole gets one crisp box
+            # Class-agnostic NMS (IoU > 0.30) and cap at 8 cleanest detections
             candidates.sort(key=lambda d: d["confidence"], reverse=True)
             kept: List[Dict[str, Any]] = []
             for cand in candidates:
-                if all(self._iou(cand["bbox"], k["bbox"]) < 0.35 for k in kept):
+                if all(self._iou(cand["bbox"], k["bbox"]) < 0.30 for k in kept):
                     kept.append(cand)
-                if len(kept) >= 15:
+                if len(kept) >= 8:
                     break
             detections = kept
 

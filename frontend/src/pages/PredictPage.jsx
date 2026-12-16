@@ -331,7 +331,7 @@ export default function PredictPage() {
               </div>
             </div>
 
-            {result.detections && result.detections.length > 0 ? (
+            {result.detections && result.detections.length > 0 && (
               <div className="table-wrap">
                 <table>
                   <thead>
@@ -339,7 +339,6 @@ export default function PredictPage() {
                       <th>#</th>
                       <th>Defect Type</th>
                       <th>Confidence</th>
-                      <th>Bounding Box (x1, y1, x2, y2)</th>
                       <th>Area Coverage</th>
                     </tr>
                   </thead>
@@ -349,17 +348,12 @@ export default function PredictPage() {
                         <td><strong>#{d.id}</strong></td>
                         <td style={{ fontWeight: 600 }}>{d.label.replace(/_/g, ' ')}</td>
                         <td style={{ color: 'var(--accent)', fontWeight: 600 }}>{(d.confidence * 100).toFixed(1)}%</td>
-                        <td><code>[{d.bbox.join(', ')}]</code></td>
                         <td>{(d.area_ratio * 100).toFixed(2)}%</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            ) : (
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-                No localized bounding boxes exceeded the confidence threshold; see full-image classification and Grad-CAM above.
-              </p>
             )}
           </div>
         </>
